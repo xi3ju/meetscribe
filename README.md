@@ -2,7 +2,7 @@
 
 <img src="assets/banner.png" width="100%" alt="MeetScribe — AI Meeting Assistant"/>
 
-[![Live Website](https://img.shields.io/badge/Live_Website-Try_it_now-2563EB?style=for-the-badge)](https://viju03-tech.github.io/meetscribe/)
+[![Live Website](https://img.shields.io/badge/Live_Website-Try_it_now-2563EB?style=for-the-badge)](https://xi3ju.github.io/meetscribe/)
 ![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
@@ -149,4 +149,4 @@ Not implemented / not tested in Part 1:
 
 ---
 
-Live demo: https://viju03-tech.github.io/meetscribe/
+Live demo: https://xi3ju.github.io/meetscribe/
