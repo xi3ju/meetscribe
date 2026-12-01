@@ -1,12 +1,19 @@
-# MeetScribe — AI Meeting Assistant
+<div align="center">
 
-**Live website:** https://viju03-tech.github.io/meetscribe/
+<img src="assets/banner.png" width="100%" alt="MeetScribe — AI Meeting Assistant"/>
 
-Multilingual meeting assistant: audio upload + live browser recording, transcription,
-optional speaker diarization, grounded AI summaries, action items, meeting search,
-grounded Q&A, and TXT / JSON / PDF exports. Premium black + crimson theme.
+[![Live Website](https://img.shields.io/badge/Live_Website-Try_it_now-2563EB?style=for-the-badge)](https://viju03-tech.github.io/meetscribe/)
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
 
-## Quick start (Windows PowerShell)
+**Multilingual meeting assistant: audio upload + live browser recording, transcription, optional speaker diarization, grounded AI summaries, action items, meeting search, grounded Q&A, and TXT / JSON / PDF exports. Premium black + crimson theme.**
+
+</div>
+
+---
+
+## 🚀 Quick start (Windows PowerShell)
 
 ```powershell
 # Backend
@@ -27,7 +34,7 @@ npm run dev
 
 Open http://localhost:3000 · API http://localhost:8000 · API docs http://localhost:8000/docs
 
-## Docker
+## 🐳 Docker
 
 ```bash
 docker compose up --build
@@ -37,7 +44,9 @@ Starts PostgreSQL, Redis, backend, Celery worker and frontend. The worker only
 takes over jobs when `CELERY_ENABLED=true` (set in compose for the worker); the
 API otherwise processes synchronously in-process.
 
-## API (base `/api/v1`)
+---
+
+## 📡 API (base `/api/v1`)
 
 | Method | Endpoint | Description |
 |---|---|---|
@@ -65,7 +74,9 @@ API otherwise processes synchronously in-process.
 | POST | `/api/v1/meetings/{id}/exports` | Create export (txt/json/pdf) |
 | GET | `/api/v1/exports/{id}` | Download export |
 
-## How the AI works (honest labels)
+---
+
+## 🧠 How the AI works (honest labels)
 
 - **Transcription:** `FasterWhisperAdapter` — uses faster-whisper when installed.
   It is **not** a dependency: without it, `/process` on audio fails with a clear
@@ -82,21 +93,21 @@ API otherwise processes synchronously in-process.
 - **Cloud:** `CLOUD_AI_ENABLED=false` by default. There is no cloud provider
   adapter in this build and no silent cloud fallback.
 
-## Background jobs
+## ⚙️ Background jobs
 
 `app/services/jobs.py::enqueue_job` tries Celery when `CELERY_ENABLED=true` and
 the broker answers; otherwise it runs the synchronous path in-process. Job states:
 `created → uploaded → queued → processing → transcribed → summarizing → completed`,
 terminal `failed` / `cancelled`.
 
-## Configuration
+## 🔧 Configuration
 
 See `.env.example`. Key vars: `SECRET_KEY`, `DATABASE_URL` (SQLite default
 `sqlite:///./meetscribe.db`, PostgreSQL via URL), `STORAGE_ROOT`, `MAX_UPLOAD_MB`
 (default 100), `TRANSCRIPTION_PROVIDER`, `SUMMARY_PROVIDER` (`local`|`ollama`),
 `OLLAMA_BASE_URL` / `OLLAMA_MODEL`, `CLOUD_AI_ENABLED`, `CORS_ORIGINS`.
 
-## Migrations
+## 🗃️ Migrations
 
 Alembic is configured (`backend/alembic.ini`, `alembic/env.py`, initial revision
 `alembic/versions/0001_initial.py`). The app also creates tables on startup for
@@ -106,7 +117,7 @@ dev convenience. Apply migrations with:
 cd backend && alembic upgrade head
 ```
 
-## Tests
+## ✅ Tests
 
 ```bash
 cd backend
@@ -119,7 +130,7 @@ owner/due only when stated, unresolved questions), grounded Q&A (evidence +
 insufficient-evidence), exports (txt/json/pdf bytes), job status, speaker rename,
 audio stream ownership, delete removes stored audio.
 
-## What works / what doesn't (Part 1)
+## ⚠️ What works / what doesn't (Part 1)
 
 Works: everything above, verified by 29 pytest tests + a live curl run
 (register → create → WAV upload → transcript import → summary → chat → exports
@@ -135,4 +146,7 @@ Not implemented / not tested in Part 1:
 - Chunked/streaming live transcription (MediaRecorder uploads the finished file).
 - Workspaces / team sharing, DOCX export, WebSocket job events (polling instead).
 - No end-to-end browser test of the frontend; `next build` was run (see report).
+
+---
+
 Live demo: https://viju03-tech.github.io/meetscribe/
