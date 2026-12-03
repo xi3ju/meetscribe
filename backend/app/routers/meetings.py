@@ -1,13 +1,19 @@
 """Meetings CRUD + search/filter + recordings + process + delete."""
+import hashlib
 import re
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
+from fastapi.responses import JSONResponse
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.database import get_db
 from app.helpers import get_owned_meeting
 from app.models import Job, Meeting, Recording, Transcript, TranscriptSegment, User
+from app.resilience import (IdempotencyConflict, check_idempotency,
+                            fingerprint_for, invalidate_meeting_cache, limiter,
+                            save_idempotency)
 from app.schemas import MeetingCreate, MeetingOut, MeetingPatch
 from app.security import get_current_user
 from app.services.jobs import enqueue_job
@@ -24,14 +30,27 @@ def _out(m: Meeting) -> MeetingOut:
 
 
 @router.post("", response_model=MeetingOut, status_code=201)
-def create_meeting(payload: MeetingCreate, db: Session = Depends(get_db),
+def create_meeting(payload: MeetingCreate, request: Request, db: Session = Depends(get_db),
                    user: User = Depends(get_current_user)):
+    # TRACEN Topic 14: a retried create with the same Idempotency-Key
+    # returns the original meeting instead of creating a duplicate.
+    fp = fingerprint_for(payload.title, payload.source_type, payload.language)
+    try:
+        replay = check_idempotency(request, db, user.id, "meeting:create", fp,
+                                   settings.idempotency_ttl_hours)
+    except IdempotencyConflict as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if replay is not None:
+        return JSONResponse(status_code=replay[0], content=replay[1])
     m = Meeting(owner_user_id=user.id, title=payload.title,
                 source_type=payload.source_type, language=payload.language)
     db.add(m)
     db.commit()
     db.refresh(m)
-    return _out(m)
+    out = _out(m)
+    save_idempotency(request, db, user.id, "meeting:create", fp, 201,
+                     out.model_dump(mode="json"), settings.idempotency_ttl_hours)
+    return out
 
 
 @router.get("", response_model=list[MeetingOut])
@@ -82,16 +101,28 @@ def delete_meeting(meeting_id: str, db: Session = Depends(get_db),
         delete_file(exp.storage_key)
     db.delete(m)
     db.commit()
+    invalidate_meeting_cache(meeting_id)
     return {"deleted": True, "meeting_id": meeting_id}
 
 
 @router.post("/{meeting_id}/recordings", status_code=201)
-async def upload_recording(meeting_id: str, file: UploadFile = File(...),
+@limiter.limit(lambda: settings.rate_limit_upload)
+async def upload_recording(meeting_id: str, request: Request, file: UploadFile = File(...),
                            db: Session = Depends(get_db),
                            user: User = Depends(get_current_user)):
     m = get_owned_meeting(meeting_id, db, user)
     content = await file.read()
     ext = validate_audio(file.filename or "", content)
+    # TRACEN Topic 14: same file re-uploaded with the same Idempotency-Key
+    # returns the original recording instead of storing a duplicate.
+    fp = fingerprint_for(meeting_id, hashlib.sha256(content).hexdigest())
+    try:
+        replay = check_idempotency(request, db, user.id, "recording:upload", fp,
+                                   settings.idempotency_ttl_hours)
+    except IdempotencyConflict as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if replay is not None:
+        return JSONResponse(status_code=replay[0], content=replay[1])
     key, sha = save_audio(content, ext)
     duration = wav_duration_seconds(content) if ext == ".wav" else None
     rec = Recording(meeting_id=m.id, storage_key=key,
@@ -103,13 +134,17 @@ async def upload_recording(meeting_id: str, file: UploadFile = File(...),
         m.duration_seconds = duration
     db.commit()
     db.refresh(rec)
-    job = Job(meeting_id=m.id, kind="process", status="queued")
+    job = Job(meeting_id=m.id, kind="process", status="queued",
+              max_attempts=settings.job_max_attempts)
     db.add(job)
     db.commit()
     db.refresh(job)
-    return {"meeting_id": m.id, "recording_id": rec.id, "job_id": job.id,
+    body = {"meeting_id": m.id, "recording_id": rec.id, "job_id": job.id,
             "status": "queued", "sha256": sha, "size_bytes": len(content),
             "duration_seconds": duration}
+    save_idempotency(request, db, user.id, "recording:upload", fp, 201, body,
+                     settings.idempotency_ttl_hours)
+    return body
 
 
 @router.get("/{meeting_id}/recordings/{recording_id}/audio")
@@ -137,8 +172,22 @@ def list_recordings(meeting_id: str, db: Session = Depends(get_db),
 
 
 @router.post("/{meeting_id}/process")
-def process_meeting(meeting_id: str, db: Session = Depends(get_db),
+@limiter.limit(lambda: settings.rate_limit_process)
+def process_meeting(meeting_id: str, request: Request, db: Session = Depends(get_db),
                     user: User = Depends(get_current_user)):
     m = get_owned_meeting(meeting_id, db, user)
+    # TRACEN Topic 14: re-POSTing /process with the same key replays the
+    # original job instead of starting a duplicate processing run.
+    fp = fingerprint_for(meeting_id, "process")
+    try:
+        replay = check_idempotency(request, db, user.id, "meeting:process", fp,
+                                   settings.idempotency_ttl_hours)
+    except IdempotencyConflict as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if replay is not None:
+        return JSONResponse(status_code=replay[0], content=replay[1])
     job = enqueue_job(db, m, kind="process")
-    return {"job_id": job.id, "status": job.status, "error": job.error}
+    body = {"job_id": job.id, "status": job.status, "error": job.error}
+    save_idempotency(request, db, user.id, "meeting:process", fp, 200, body,
+                     settings.idempotency_ttl_hours)
+    return body

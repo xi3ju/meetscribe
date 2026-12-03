@@ -71,10 +71,32 @@ class Job(Base):
     meeting_id = Column(String(36), ForeignKey("meetings.id"), nullable=False, index=True)
     kind = Column(String(50), nullable=False, default="process")  # process | summary | export
     status = Column(String(50), nullable=False, default="created")
+    # created | queued | processing | transcribed | summarizing | completed |
+    # failed (retryable) | dead_letter (DLQ: attempts exhausted)
     error = Column(Text, nullable=True)
+    # TRACEN Topic 15: retries + dead-letter queue bookkeeping.
+    attempts = Column(Integer, nullable=False, default=0)
+    max_attempts = Column(Integer, nullable=False, default=3)
+    next_retry_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=_now)
     updated_at = Column(DateTime, default=_now, onupdate=_now)
     meeting = relationship("Meeting", back_populates="jobs")
+
+
+class IdempotencyKey(Base):
+    """TRACEN Topic 14: a completed response stored under the client's
+    Idempotency-Key, so a retried create/upload/import returns the original
+    response instead of creating a duplicate. Scoped per user + endpoint."""
+    __tablename__ = "idempotency_keys"
+    id = Column(String(36), primary_key=True, default=_uuid)
+    owner_user_id = Column(String(36), ForeignKey("users.id"), nullable=False, index=True)
+    scope = Column(String(100), nullable=False)  # e.g. "meeting:create"
+    key = Column(String(255), nullable=False)
+    fingerprint = Column(String(64), nullable=False)  # sha256 of the request body
+    response_status = Column(Integer, nullable=False)
+    response_body_json = Column(Text, nullable=False, default="{}")
+    created_at = Column(DateTime, default=_now)
+    expires_at = Column(DateTime, nullable=True)
 
 
 class Transcript(Base):

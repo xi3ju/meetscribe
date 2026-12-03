@@ -99,7 +99,11 @@ export default function MeetingDetail() {
     try {
       const exp = await api.createExport(id, fmt);
       const token = getToken();
-      const res = await fetch(api.exportDownloadUrl(exp.id), { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      // Timeout so a hung download can never block the page (Topic 11).
+      const res = await fetch(api.exportDownloadUrl(exp.id), {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        signal: AbortSignal.timeout(60000),
+      });
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");

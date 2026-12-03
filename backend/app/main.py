@@ -4,21 +4,22 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from slowapi import Limiter
-from slowapi.util import get_remote_address
+from slowapi.middleware import SlowAPIMiddleware
 
 from app.config import settings
 from app.database import Base, engine
+from app.resilience import breaker_states, get_cache, limiter
 from app.routers import ai, auth, meetings, transcript
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("meetscribe")
 
-limiter = Limiter(key_func=get_remote_address)
-
 app = FastAPI(title="MeetScribe API", version="0.1.0",
               description="Multilingual AI meeting assistant. Local-first; cloud never used silently.")
+# TRACEN Topic 1: rate limiting is enforced (per-user when authenticated,
+# otherwise per IP). Limits live on the routes; see app/resilience.py.
 app.state.limiter = limiter
+app.add_middleware(SlowAPIMiddleware)
 
 app.add_middleware(
     CORSMiddleware,
@@ -36,8 +37,12 @@ def _create_tables():
 
 @app.exception_handler(429)
 async def _rate_limit_handler(request: Request, exc):
-    return JSONResponse(status_code=429, content={"error": {"code": "RATE_LIMITED",
-                                                            "message": "Too many requests. Please slow down."}})
+    # TRACEN Topic 1: a 429 always says when to retry.
+    return JSONResponse(status_code=429,
+                        headers={"Retry-After": "60"},
+                        content={"error": {"code": "RATE_LIMITED",
+                                           "message": "Too many requests. Please slow down.",
+                                           "retry_after_seconds": 60}})
 
 
 @app.get("/health")
@@ -45,7 +50,9 @@ def health():
     return {"status": "ok", "service": "meetscribe-api",
             "transcription_provider": settings.transcription_provider,
             "summary_provider": settings.summary_provider,
-            "cloud_ai_enabled": settings.cloud_ai_enabled}
+            "cloud_ai_enabled": settings.cloud_ai_enabled,
+            "cache_backend": get_cache().backend_name,
+            "circuit_breakers": breaker_states()}
 
 
 @app.get("/api/v1/providers")

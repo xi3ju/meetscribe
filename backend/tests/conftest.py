@@ -8,6 +8,14 @@ os.environ["DATABASE_URL"] = f"sqlite:///{TMP}/test.db"
 os.environ["STORAGE_ROOT"] = os.path.join(TMP, "storage")
 os.environ["SECRET_KEY"] = "test-secret-key-for-pytest-only"
 os.environ["MAX_UPLOAD_MB"] = "100"
+# The suite registers a fresh user per test, so the production login/upload
+# limits (30-60/min) would trip on the shared test-client IP. Tests use
+# generous limits; test_resilience.py verifies the real limits separately
+# by monkeypatching them low for one test at a time.
+os.environ["RATE_LIMIT_LOGIN"] = "600/minute"
+os.environ["RATE_LIMIT_UPLOAD"] = "600/minute"
+os.environ["RATE_LIMIT_PROCESS"] = "600/minute"
+os.environ["RATE_LIMIT_CHAT"] = "600/minute"
 
 from fastapi.testclient import TestClient  # noqa: E402
 from app.database import Base, engine  # noqa: E402

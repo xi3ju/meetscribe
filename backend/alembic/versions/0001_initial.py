@@ -14,8 +14,8 @@ branch_labels = None
 depends_on = None
 
 
-def _col(name, type_, **kw):
-    return sa.Column(name, type_, **kw)
+def _col(name, type_, *args, **kw):
+    return sa.Column(name, type_, *args, **kw)
 
 
 def upgrade() -> None:
