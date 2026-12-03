@@ -1,0 +1,52 @@
+# MeetScribe CI (TRACEN topic 06): never deploy AI-generated or hand-written
+# code to production without a pipeline that runs the tests and the build.
+# Runs on every push / PR to main: backend tests, frontend build, and a
+# Docker build check for both images. Deployment itself is manual
+# (`docker compose up -d` on the host) — there is no deploy target
+# configured in this repo yet.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r backend/requirements.txt
+      - name: Run tests
+        working-directory: backend
+        run: python -m pytest tests -q
+
+  frontend-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Build
+        working-directory: frontend
+        run: npm run build
+
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build backend image
+        run: docker build -t meetscribe-backend:test ./backend
+      - name: Build frontend image
+        run: docker build -t meetscribe-frontend:test ./frontend
