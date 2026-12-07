@@ -13,6 +13,13 @@
 
 ---
 
+## Requirements
+
+- Python 3.12
+- Node.js 20+, npm
+- Docker Desktop (optional, only for the Docker quick start)
+- PostgreSQL and Redis are started by Docker; SQLite works with zero setup for local dev
+
 ## 🚀 Quick start (Windows PowerShell)
 
 ```powershell
