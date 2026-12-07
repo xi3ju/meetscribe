@@ -13,6 +13,10 @@
 
 ---
 
+## 🌐 Live website
+
+Open https://xi3ju.github.io/meetscribe/ — record in the browser, upload audio, or paste a transcript. No account needed for the live demo.
+
 ## Requirements
 
 - Python 3.12
