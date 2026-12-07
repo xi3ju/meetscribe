@@ -227,3 +227,11 @@ MeetScribe runs in the browser:
 - **Uploaded audio:** recordings are saved under `STORAGE_ROOT` (default `backend/storage`).
 - **Deleting a meeting:** deleting a stream removes the stored audio file, along with its transcript, summary, action items, and Q&A rows.
 - **Your meetings are yours:** each user only sees their own meetings, so one user's uploads are not visible to another user.
+
+
+## Accounts and authentication
+
+- **Signing in:** register from the frontend, then log in with your email and password.
+- **Sessions:** the frontend stores the JWT in `localStorage` and sends it as a `Bearer` token in the `Authorization` header on API requests.
+- **Passwords:** passwords are hashed with bcrypt.
+- **Signing key:** set `SECRET_KEY` in the backend environment. If it is not set, a random key is generated at startup.
