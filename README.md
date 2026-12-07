@@ -219,3 +219,11 @@ MeetScribe runs in the browser:
 - `RunMeetscribe.ps1` — Windows PowerShell script that starts the app.
 - `.env.example` — example environment variables for the backend (copy it to `.env`).
 - `.github/` — GitHub Actions workflows that run the backend tests and the frontend build.
+
+
+## Where your data lives
+
+- **Database:** by default the backend uses SQLite (`meetscribe.db`). Set `DATABASE_URL` to use PostgreSQL instead.
+- **Uploaded audio:** recordings are saved under `STORAGE_ROOT` (default `backend/storage`).
+- **Deleting a meeting:** deleting a stream removes the stored audio file, along with its transcript, summary, action items, and Q&A rows.
+- **Your meetings are yours:** each user only sees their own meetings, so one user's uploads are not visible to another user.
