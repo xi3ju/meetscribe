@@ -188,3 +188,14 @@ MeetScribe can export a meeting's transcript, summary, and action items in three
 
 Exports are created via the exports endpoint.
 
+
+
+## Troubleshooting a failed upload
+
+If an upload fails, check these in order:
+
+- **File format:** upload a WAV, MP3, M4A, or WebM file. Other formats are rejected.
+- **File size:** keep the file at or below the 100 MB upload limit.
+- **Corrupt or mislabelled file:** the backend checks the file's contents, not just its extension, so a file renamed to `.mp3` that is not really an MP3 will be rejected. Re-export it from the app that recorded it and try again.
+- **Transcription not available:** if the job fails with an error about faster-whisper, the backend's transcription engine is not installed or not reachable. Install the backend dependencies and try the upload again.
+- **Check the job status:** after uploading, the meeting's job status shows whether it is queued, processing, transcribed, summarizing, completed, or failed. If it shows `failed`, fix the cause above and upload again.
