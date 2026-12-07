@@ -199,3 +199,12 @@ If an upload fails, check these in order:
 - **Corrupt or mislabelled file:** the backend checks the file's contents, not just its extension, so a file renamed to `.mp3` that is not really an MP3 will be rejected. Re-export it from the app that recorded it and try again.
 - **Transcription not available:** if the job fails with an error about faster-whisper, the backend's transcription engine is not installed or not reachable. Install the backend dependencies and try the upload again.
 - **Check the job status:** after uploading, the meeting's job status shows whether it is queued, processing, transcribed, summarizing, completed, or failed. If it shows `failed`, fix the cause above and upload again.
+
+
+## Supported browsers
+
+MeetScribe runs in the browser:
+
+- **Using the live demo or a local frontend:** open it in a modern, up-to-date browser. The live demo is a static site, so there is nothing to install to view it.
+- **Recording in the browser:** recording uses the browser's MediaRecorder, which uploads the finished file when you stop. Use a browser version that supports MediaRecorder if you want to record in the browser.
+- **Uploading a file instead:** uploading an existing recording does not need recording support, so any modern browser that can open the site can upload a WAV, MP3, M4A, or WebM file.
