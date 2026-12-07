@@ -17,4 +17,4 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: gh pr merge "$PR_NUMBER" --merge
+        run: gh pr merge "$PR_NUMBER" --merge --repo "$GITHUB_REPOSITORY"
