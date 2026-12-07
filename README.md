@@ -177,3 +177,14 @@ Not implemented / not tested in Part 1:
 ---
 
 Live demo: https://xi3ju.github.io/meetscribe/
+
+## Exports
+
+MeetScribe can export a meeting's transcript, summary, and action items in three formats:
+
+- **TXT** — plain-text export of the meeting.
+- **JSON** — structured data export of the meeting.
+- **PDF** — formatted document export of the meeting.
+
+Exports are created via the exports endpoint.
+
