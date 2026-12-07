@@ -208,3 +208,14 @@ MeetScribe runs in the browser:
 - **Using the live demo or a local frontend:** open it in a modern, up-to-date browser. The live demo is a static site, so there is nothing to install to view it.
 - **Recording in the browser:** recording uses the browser's MediaRecorder, which uploads the finished file when you stop. Use a browser version that supports MediaRecorder if you want to record in the browser.
 - **Uploading a file instead:** uploading an existing recording does not need recording support, so any modern browser that can open the site can upload a WAV, MP3, M4A, or WebM file.
+
+
+## Project structure
+
+- `frontend/` — the Next.js frontend. It is built to `frontend/out` and served as a static site.
+- `backend/` — the FastAPI backend (`uvicorn app.main:app`). It uses SQLite by default and PostgreSQL when `DATABASE_URL` is set.
+- `assets/` — screenshots and recordings used in this README.
+- `docker-compose.yml` — runs the frontend, backend, PostgreSQL, Redis, and Celery worker together.
+- `RunMeetscribe.ps1` — Windows PowerShell script that starts the app.
+- `.env.example` — example environment variables for the backend (copy it to `.env`).
+- `.github/` — GitHub Actions workflows that run the backend tests and the frontend build.
